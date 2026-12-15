@@ -1092,8 +1092,8 @@
                 const matched = ms.matchedIds.includes(item.id);
                 const isWrong = ms.wrongFlash === item.id;
                 const rightLabel = item.category === 'phonics'
-                  ? (item.phonicsWords ? item.phonicsWords.slice(0, 2).join(' · ') : item.cue)
-                  : (item.cue || item.title);
+                  ? (item.phonicsWords ? item.phonicsWords.slice(0, 2).join(' · ') : item.title.split(' ')[0])
+                  : item.title;
                 return `
                   <button type="button" data-match-right="${escapeHtml(item.id)}" ${matched ? 'disabled' : ''}
                     class="match-right-btn tap-btn w-full min-h-[78px] px-3 py-2.5 rounded-2xl border-2 border-b-4 flex flex-col items-center justify-center text-center transition-all ${
