@@ -985,6 +985,12 @@
       else renderMatchGame(stage, pool);
     }
 
+    function extractYouTubeId(url) {
+      if (!url) return '';
+      const m = String(url).match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);
+      return m ? m[1] : '';
+    }
+
     function renderFlashcards(stage, pool) {
       if (ui.flashIndex >= pool.length) ui.flashIndex = 0;
       const item = pool[ui.flashIndex];
@@ -993,6 +999,30 @@
       const mainWord = isPhonics ? item.title.split(' ')[0] : item.title;
       const subCue = isPhonics && item.phonicsWords ? item.phonicsWords.join(' · ') : '';
       const langTag = item.lang === 'zh-HK' ? '廣東話' : item.lang === 'zh-CN' ? '普通話' : 'English';
+      const ytId = isPhonics ? extractYouTubeId(item.videoUrl) : '';
+
+      const phonicsVideoBlock = isPhonics && ytId ? `
+        <div class="pt-1 space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-xs sm:text-sm font-extrabold text-[#684499]">🎬 學校 ${escapeHtml(mainWord)} Phonics 影片</span>
+            <span class="text-[11px] font-bold text-[#8A7968]">按圖即開 YouTube 播放</span>
+          </div>
+          <a href="${escapeHtml(item.videoUrl)}" target="_blank" rel="noopener noreferrer"
+            class="tap-btn group relative block w-full aspect-video rounded-2xl overflow-hidden border-2 border-[#DAC5F2] bg-[#1D1A18] shadow-sm">
+            <img src="https://i.ytimg.com/vi/${escapeHtml(ytId)}/hqdefault.jpg" alt="學校 ${escapeHtml(mainWord)} Phonics 影片"
+              class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200" loading="lazy" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent flex items-center justify-center">
+              <div class="w-16 h-11 rounded-2xl bg-[#FF0000]/95 group-hover:bg-[#FF0000] shadow-lg flex items-center justify-center transition-transform group-hover:scale-105">
+                <svg class="w-7 h-7 text-white ml-0.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              </div>
+            </div>
+            <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-xs sm:text-sm font-extrabold drop-shadow">
+              <span>▶ 觀看學校老師示範 ${escapeHtml(mainWord)}</span>
+              <span class="px-2 py-0.5 rounded-full bg-black/50 text-[11px]">YouTube ↗</span>
+            </div>
+          </a>
+        </div>
+      ` : '';
 
       stage.innerHTML = `
         <div class="toy-card p-4 sm:p-6 max-w-xl mx-auto space-y-4">
@@ -1025,6 +1055,8 @@
             <button id="btn-flash-shuffle" type="button" class="tap-btn px-5 py-3.5 rounded-2xl bg-[#F6EFE6] border-2 border-b-4 border-[#E4D8C9] text-[#453D36] text-lg font-extrabold" title="隨機抽卡">🎲</button>
             <button id="btn-flash-next" type="button" class="tap-btn flex-1 py-3.5 rounded-2xl bg-[#F07C5A] border-2 border-b-4 border-[#D35D3B] text-white text-base font-extrabold">下一張 ➡</button>
           </div>
+
+          ${phonicsVideoBlock}
         </div>
       `;
 
