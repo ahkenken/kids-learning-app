@@ -991,6 +991,48 @@
       return m ? m[1] : '';
     }
 
+    const PHONICS_EMBED_VIDEO_ID = '_R0xRT2y7Uo';
+    const PHONICS_EMBED_SEGMENTS = {
+      a: [19, 82],
+      b: [82, 198],
+      c: [198, 274],
+      d: [274, 393],
+      e: [393, 470],
+      f: [470, 549],
+      g: [549, 607],
+      h: [607, 659],
+      i: [659, 707],
+      j: [707, 795],
+      k: [795, 868],
+      l: [868, 951],
+      m: [951, 1008],
+      n: [1008, 1079],
+      o: [1079, 1144],
+      p: [1144, 1239],
+      q: [1239, 1291],
+      r: [1291, 1373],
+      s: [1373, 1443],
+      t: [1443, 1519],
+      u: [1519, 1594],
+      v: [1594, 1681],
+      w: [1681, 1740],
+      x: [1740, 1813],
+      y: [1813, 1879],
+      z: [1879, 1955]
+    };
+
+    function formatTimestamp(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getPhonicsLetterKey(item) {
+      if (item && item.iconKey) return String(item.iconKey).toLowerCase();
+      const m = String((item && item.title) || '').match(/\/([a-z])\//i);
+      return m ? m[1].toLowerCase() : '';
+    }
+
     function renderFlashcards(stage, pool) {
       if (ui.flashIndex >= pool.length) ui.flashIndex = 0;
       const item = pool[ui.flashIndex];
@@ -999,28 +1041,36 @@
       const mainWord = isPhonics ? item.title.split(' ')[0] : item.title;
       const subCue = isPhonics && item.phonicsWords ? item.phonicsWords.join(' · ') : '';
       const langTag = item.lang === 'zh-HK' ? '廣東話' : item.lang === 'zh-CN' ? '普通話' : 'English';
-      const ytId = isPhonics ? extractYouTubeId(item.videoUrl) : '';
+      const letterKey = isPhonics ? getPhonicsLetterKey(item) : '';
+      const seg = letterKey ? PHONICS_EMBED_SEGMENTS[letterKey] : null;
+      const embedUrl = seg
+        ? `https://www.youtube.com/embed/${PHONICS_EMBED_VIDEO_ID}?start=${seg[0]}&end=${seg[1]}&rel=0&modestbranding=1&playsinline=1`
+        : '';
+      const watchUrl = seg
+        ? `https://www.youtube.com/watch?v=${PHONICS_EMBED_VIDEO_ID}&t=${seg[0]}s`
+        : (item.videoUrl || '');
 
-      const phonicsVideoBlock = isPhonics && ytId ? `
+      const phonicsVideoBlock = isPhonics && seg ? `
         <div class="pt-1 space-y-2">
-          <div class="flex items-center justify-between px-1">
-            <span class="text-xs sm:text-sm font-extrabold text-[#684499]">🎬 學校 ${escapeHtml(mainWord)} Phonics 影片</span>
-            <span class="text-[11px] font-bold text-[#8A7968]">按圖即開 YouTube 播放</span>
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+            <span class="text-xs sm:text-sm font-extrabold text-[#684499]">🎬 Phonics 影片 ${escapeHtml(mainWord)}（${formatTimestamp(seg[0])} – ${formatTimestamp(seg[1])}）</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btn-flash-yt-replay" type="button" class="tap-btn px-2.5 py-1 rounded-xl bg-[#F5EEFC] hover:bg-[#EAE0FA] border border-[#DAC5F2] text-[11px] sm:text-xs font-extrabold text-[#5D3A8F]">🔄 重播</button>
+              <a href="${escapeHtml(watchUrl)}" target="_blank" rel="noopener noreferrer" class="tap-btn px-2.5 py-1 rounded-xl bg-[#FFF0EA] hover:bg-[#FFE3D8] border border-[#F5C5B3] text-[11px] sm:text-xs font-extrabold text-[#B84A2D]">YouTube ↗</a>
+            </div>
           </div>
-          <a href="${escapeHtml(item.videoUrl)}" target="_blank" rel="noopener noreferrer"
-            class="tap-btn group relative block w-full aspect-video rounded-2xl overflow-hidden border-2 border-[#DAC5F2] bg-[#1D1A18] shadow-sm">
-            <img src="https://i.ytimg.com/vi/${escapeHtml(ytId)}/hqdefault.jpg" alt="學校 ${escapeHtml(mainWord)} Phonics 影片"
-              class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200" loading="lazy" />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent flex items-center justify-center">
-              <div class="w-16 h-11 rounded-2xl bg-[#FF0000]/95 group-hover:bg-[#FF0000] shadow-lg flex items-center justify-center transition-transform group-hover:scale-105">
-                <svg class="w-7 h-7 text-white ml-0.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-              </div>
-            </div>
-            <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-xs sm:text-sm font-extrabold drop-shadow">
-              <span>▶ 觀看學校老師示範 ${escapeHtml(mainWord)}</span>
-              <span class="px-2 py-0.5 rounded-full bg-black/50 text-[11px]">YouTube ↗</span>
-            </div>
-          </a>
+          <div class="w-full aspect-video rounded-2xl overflow-hidden border-2 border-[#DAC5F2] bg-black shadow-sm">
+            <iframe
+              id="flash-yt-iframe"
+              class="w-full h-full border-0"
+              src="${escapeHtml(embedUrl)}"
+              title="Phonics ${escapeHtml(mainWord)} YouTube 影片"
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen
+            ></iframe>
+          </div>
         </div>
       ` : '';
 
@@ -1060,6 +1110,13 @@
         </div>
       `;
 
+      const replayBtn = document.getElementById('btn-flash-yt-replay');
+      if (replayBtn) {
+        replayBtn.onclick = () => {
+          const frame = document.getElementById('flash-yt-iframe');
+          if (frame && embedUrl) frame.src = embedUrl;
+        };
+      }
       document.getElementById('btn-flash-speak').onclick = () => speakText(item.speakText, item.lang);
       document.getElementById('btn-flash-master').onclick = () => {
         if (state.mastered[item.id]) {
